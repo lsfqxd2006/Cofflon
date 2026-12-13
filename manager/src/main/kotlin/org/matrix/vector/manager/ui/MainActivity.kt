@@ -1,6 +1,6 @@
 package org.matrix.vector.manager.ui
 
-import android.app.TaskDescription
+import android.app.ActivityManager.TaskDescription
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
