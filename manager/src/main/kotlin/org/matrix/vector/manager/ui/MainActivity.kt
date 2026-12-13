@@ -175,7 +175,18 @@ class MainActivity : ComponentActivity() {
         }
 
         if (iconDrawable != null) {
-            setTaskDescription(TaskDescription(appName, iconDrawable))
+            val bitmap = if (iconDrawable is BitmapDrawable) {
+                iconDrawable.bitmap
+            } else {
+                val width = iconDrawable.intrinsicWidth.takeIf { it > 0 } ?: 108
+                val height = iconDrawable.intrinsicHeight.takeIf { it > 0 } ?: 108
+                val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bmp)
+                iconDrawable.setBounds(0, 0, canvas.width, canvas.height)
+                iconDrawable.draw(canvas)
+                bmp
+            }
+            setTaskDescription(TaskDescription(appName, bitmap))
         } else {
             // 极端情况下如果连图标都取不到，至少保证最近任务的名称是正确的
             setTaskDescription(TaskDescription(appName))
