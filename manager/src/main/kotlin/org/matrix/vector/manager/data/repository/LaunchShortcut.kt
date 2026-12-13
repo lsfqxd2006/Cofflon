@@ -248,25 +248,40 @@ object LaunchShortcut {
                 val drawable =
                     ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
                         ?: return@runCatching null
+
                 if (drawable is BitmapDrawable) {
                     return@runCatching Icon.createWithAdaptiveBitmap(drawable.bitmap)
                 }
 
-                // An adaptive icon draws nothing through `Drawable.draw` until it is given bounds,
-                // and reports its layers separately; stacking them keeps the mask off, which is
-                // what `createWithAdaptiveBitmap` wants — the launcher applies its own.
-                val flat: Drawable =
-                    if (drawable is AdaptiveIconDrawable)
-                        LayerDrawable(
-                            listOfNotNull(drawable.background, drawable.foreground).toTypedArray()
-                        )
-                    else drawable
-                val width = flat.intrinsicWidth.takeIf { it > 0 } ?: ICON_FALLBACK_PX
-                val height = flat.intrinsicHeight.takeIf { it > 0 } ?: ICON_FALLBACK_PX
+                val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: ICON_FALLBACK_PX
+                val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: ICON_FALLBACK_PX
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(bitmap)
-                flat.setBounds(0, 0, canvas.width, canvas.height)
-                flat.draw(canvas)
+
+                if (drawable is AdaptiveIconDrawable) {
+                    // 1. 绘制背景（铺满整个 Canvas）
+                    drawable.background?.let {
+                        it.setBounds(0, 0, canvas.width, canvas.height)
+                        it.draw(canvas)
+                    }
+
+                    // 2. 绘制前景（放大 1.5 倍以匹配系统原生视觉效果）
+                    drawable.foreground?.let {
+                        val scale = 1.5f
+                        val fgWidth = (canvas.width * scale).toInt()
+                        val fgHeight = (canvas.height * scale).toInt()
+                        val left = (canvas.width - fgWidth) / 2
+                        val top = (canvas.height - fgHeight) / 2
+                        
+                        it.setBounds(left, top, left + fgWidth, top + fgHeight)
+                        it.draw(canvas)
+                    }
+                } else {
+                    // 老式普通图标，直接绘制
+                    drawable.setBounds(0, 0, canvas.width, canvas.height)
+                    drawable.draw(canvas)
+                }
+
                 Icon.createWithAdaptiveBitmap(bitmap)
             }
             .onFailure { logW("actions: shortcut icon could not be rendered", it) }
