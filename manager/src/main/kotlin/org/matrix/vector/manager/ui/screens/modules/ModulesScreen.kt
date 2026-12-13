@@ -364,7 +364,12 @@ fun ModulesScreen(
                 }
             }
 
-            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { tabs[it].user.id }) { page ->
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                key = { tabs[it].user.id },
+                userScrollEnabled = tabs.size > 1,   // 单用户时禁用内层 pager 的手势拦截，让外层 tab pager 独占水平手势
+            ) { page ->
               // Pull to re-read the installed packages and the daemon's enabled set. A module
               // installed or removed outside the manager is the common case, and the broadcast
               // that catches it does not fire for every route in.
