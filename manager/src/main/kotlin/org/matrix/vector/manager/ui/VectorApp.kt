@@ -80,6 +80,8 @@ import org.matrix.vector.ui.navigation.PanelNavigationBar
 import org.matrix.vector.ui.navigation.rememberNavigator
 import org.matrix.vector.ui.store.RepoDetailsScreen
 import org.matrix.vector.ui.store.RepoScreen
+import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.launch
 
 @Composable
 fun VectorApp() {
@@ -189,6 +191,14 @@ fun VectorApp() {
                 predictivePopTransitionSpec = { detailPop(direction, predictive = true) },
                 entryProvider = entryProvider { registerRoutes(navigator) },
             )
+            
+            BackHandler(enabled = showBar && pagerState.currentPage != 0) {
+                Snapshot.withMutableSnapshot {
+                    navigator.switchTo(catalogue.first().route)
+                }
+                scope.launch { pagerState.animateScrollToPage(0) }
+            }
+            
             if (showBar) {
                 Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { barHeightPx = it.height }) {
                     PanelNavigationBar(
