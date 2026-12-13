@@ -1,12 +1,20 @@
 package org.matrix.vector.manager.ui
 
+import android.app.TaskDescription
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import org.matrix.vector.manager.R
 import org.matrix.vector.manager.data.repository.LaunchShortcut
 import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.manager.ui.navigation.DeepLink
@@ -31,6 +39,8 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+
+        applyTaskDescription()
 
         // Idempotent, and safe whether or not the daemon already called Constants.setBinder.
         // Configures Coil, among the rest: it used to be done here, which left the debug demo host
@@ -120,5 +130,55 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         if (isFinishing) DeepLink.forget()
+    }
+
+    /**
+     * 修复在寄生模式下，最近任务（Recents）中显示为 com.android.shell 的图标和名称。
+     *
+     * 由于我们注入在 shell 中，系统原本会使用 shell 的默认安卓机器人图标。
+     * 通过设置 TaskDescription，强行覆盖最近任务卡片的视觉表现。
+     */
+    private fun applyTaskDescription() {
+        val appName = getString(R.string.app_name)
+        
+        // 提取图标，并进行适配处理
+        val iconDrawable: Drawable? = try {
+            val drawable = ContextCompat.getDrawable(this, R.mipmap.ic_launcher)
+            if (drawable is AdaptiveIconDrawable) {
+                // 如果是自适应图标，将其背景和放大后的前景叠加成一张普通 Bitmap
+                val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: 108
+                val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: 108
+                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bitmap)
+                
+                drawable.background?.let {
+                    it.setBounds(0, 0, canvas.width, canvas.height)
+                    it.draw(canvas)
+                }
+                drawable.foreground?.let {
+                    // 放大 1.5 倍，与桌面快捷方式图标保持绝对一致
+                    val scale = 1.5f
+                    val fgWidth = (canvas.width * scale).toInt()
+                    val fgHeight = (canvas.height * scale).toInt()
+                    val left = (canvas.width - fgWidth) / 2
+                    val top = (canvas.height - fgHeight) / 2
+                    it.setBounds(left, top, left + fgWidth, top + fgHeight)
+                    it.draw(canvas)
+                }
+                BitmapDrawable(resources, bitmap)
+            } else {
+                // 兼容非自适应图标的旧版本或特定设备
+                drawable
+            }
+        } catch (e: Exception) {
+            null
+        }
+
+        if (iconDrawable != null) {
+            setTaskDescription(TaskDescription(appName, iconDrawable))
+        } else {
+            // 极端情况下如果连图标都取不到，至少保证最近任务的名称是正确的
+            setTaskDescription(TaskDescription(appName))
+        }
     }
 }
