@@ -1,6 +1,9 @@
 package org.matrix.vector.manager.ui.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Home
@@ -82,12 +85,19 @@ sealed interface TopLevelRoute : Route {
 val TOP_LEVEL_DESTINATIONS: List<TopLevelDestination>
     @Composable get() =
     listOf(
-        TopLevelDestination("home", TopLevelRoute.Home, R.string.nav_home, Icons.Rounded.Home),
+        TopLevelDestination(
+            "home",
+            TopLevelRoute.Home,
+            R.string.nav_home,
+            Icons.Outlined.Home,
+            selectedIcon = Icons.Rounded.Home,
+        ),
         TopLevelDestination(
             "modules",
             TopLevelRoute.Modules,
             R.string.nav_modules,
-            Icons.Rounded.Extension,
+            Icons.Outlined.Extension,
+            selectedIcon = Icons.Rounded.Extension,
         ),
         // A cloud, not a shopfront. Nothing here is sold, and the tab's real subject is "modules
         // that live somewhere else and can be brought here".
@@ -95,7 +105,8 @@ val TOP_LEVEL_DESTINATIONS: List<TopLevelDestination>
             "store",
             TopLevelRoute.Store,
             UiR.string.nav_store,
-            Icons.Rounded.CloudDownload,
+            Icons.Outlined.CloudDownload,
+            selectedIcon = Icons.Rounded.CloudDownload,
         ),
         TopLevelDestination(
             "settings",
