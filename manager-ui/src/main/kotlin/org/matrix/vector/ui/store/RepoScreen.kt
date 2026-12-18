@@ -65,6 +65,7 @@ import com.itos.coui.topappbar.LargeTopAppBar
 import org.matrix.vector.ui.components.CouiSearchField
 import java.time.Instant
 import java.util.Locale
+import org.matrix.vector.ui.R
 
 @Composable
 fun RepoScreen(
