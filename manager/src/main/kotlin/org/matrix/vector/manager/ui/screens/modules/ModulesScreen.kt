@@ -384,7 +384,7 @@ fun ModulesScreen(
                 val modules = tabs[page].modules
                 LazyColumn(
                     state = listStates[page],
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 20.dp + barHeight),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
