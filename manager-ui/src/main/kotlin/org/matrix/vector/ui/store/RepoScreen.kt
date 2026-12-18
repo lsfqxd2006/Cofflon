@@ -62,8 +62,6 @@ import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiTextStyle
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
 import com.itos.coui.topappbar.LargeTopAppBar
-import org.matrix.vector.ui.R
-import org.matrix.vector.ui.components.CouiIconAction
 import org.matrix.vector.ui.components.CouiSearchField
 import java.time.Instant
 import java.util.Locale
@@ -179,7 +177,7 @@ private fun StoreSortMenu(
     val label = stringResource(R.string.store_filter)
     val selectedIcon = CouiTheme.colorScheme.accentOnSurface
     Box {
-        CouiIconAction(Icons.AutoMirrored.Rounded.Sort, label) { expanded = true }
+        StoreIconButton(Icons.AutoMirrored.Rounded.Sort, label) { expanded = true }
         Menu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
@@ -232,7 +230,7 @@ private fun StoreOptionsMenu(
     var expanded by remember { mutableStateOf(false) }
     val label = stringResource(R.string.store_options)
     Box {
-        CouiIconAction(Icons.Rounded.Tune, label) { expanded = true }
+        StoreIconButton(Icons.Rounded.Tune, label) { expanded = true }
         Menu(
             expanded = expanded,
             onDismissRequest = { expanded = false },

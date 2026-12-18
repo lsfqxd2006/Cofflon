@@ -32,6 +32,12 @@ import com.itos.coui.theme.CouiTheme
 import com.itos.coui.theme.LocalCouiContentColor
 import com.itos.coui.topappbar.TopAppBarButton
 import org.matrix.vector.ui.components.CouiIconAction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import com.itos.coui.effect.couiButtonFeedback
 
 @Composable
 fun TonalCard(
@@ -88,5 +94,25 @@ internal fun StoreToolbarButton(icon: ImageVector, label: String, onClick: () ->
         }
     } else {
         CouiIconAction(icon, label, tint, onClick = onClick)
+    }
+}
+
+@Composable
+internal fun StoreIconButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    tint: Color = CouiTheme.colorScheme.onSurface,
+    enabled: Boolean = true,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        Modifier.size(CouiPageDefaults.rowMinHeight).clip(CouiCapsuleShape)
+            .couiButtonFeedback(CouiTheme.isDark, interaction, enabled = enabled)
+            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        val color = if (enabled) tint else CouiPageDefaults.themeColors().disabled
+        Image(icon, label, Modifier.size(CouiPageDefaults.iconSize), colorFilter = ColorFilter.tint(color))
     }
 }
