@@ -259,83 +259,87 @@ fun ModulesScreen(
     }
     val density = LocalDensity.current
     val barHeight = LocalPanelNavigationHeight.current
-    CouiScaffold(
-        modifier = Modifier.windowInsetsPadding(rememberCouiImeInsets()),
-        topBar = {
-            Column {
-                LargeTopAppBar(
-                    title = { BasicText(stringResource(R.string.nav_modules), style = LocalCouiTextStyle.current) },
-                    actions = {
-                        ModuleFilterButton(filter, viewModel::setFilter, sort, viewModel::setSort)
-                        ModuleToolbarButton(Icons.Rounded.SettingsBackupRestore, stringResource(R.string.modules_restore)) {
-                            restoreLauncher.launch(arrayOf("*/*"))
-                        }
-                        ModuleToolbarButton(Icons.Rounded.SaveAlt, stringResource(R.string.modules_backup)) {
-                            backupLauncher.launch("vector-modules.bak")
-                        }
-                    },
-                    windowInsets = moduleBarInsets,
-                    scrollBehavior = scrollBehavior,
-                )
-                CouiSearchField(query, viewModel::setQuery, stringResource(R.string.modules_search_hint))
-            }
-        },
-        floatingActionButton = { SharedSnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter)) },
-    ) { innerPadding ->
-        val contentPadding = remember(scrollBehavior.state, innerPadding, density) {
-            scrollBehavior.state.contentPadding(innerPadding, density)
-        }
-        Column(modifier = Modifier.padding(contentPadding).consumeWindowInsets(innerPadding).fillMaxSize()) {
-            if (selection.isNotEmpty()) {
-                SelectionBar(
-                    count = selection.size,
-                    onClose = viewModel::clearSelection,
-                    onEnable = {
-                        viewModel.setSelectedEnabled(true) { outcome ->
-                            reportBatch(
-                                batchResult(
-                                    R.plurals.modules_batch_enabled,
-                                    R.plurals.modules_batch_already_on,
-                                    R.plurals.modules_batch_all_already_on,
-                                    outcome,
-                                )
-                            )
-                        }
-                    },
-                    onDisable = {
-                        viewModel.setSelectedEnabled(false) { outcome ->
-                            reportBatch(
-                                batchResult(
-                                    R.plurals.modules_batch_disabled,
-                                    R.plurals.modules_batch_already_off,
-                                    R.plurals.modules_batch_all_already_off,
-                                    outcome,
-                                )
-                            )
-                        }
-                    },
-                    onBackup = { selectionBackupLauncher.launch("vector-modules.bak") },
-                    onUninstall = { confirmUninstall = true },
-                )
-            }
-
-            // No blocking spinner: the pull-to-refresh indicator already reports the reload, and
-            // a full-screen spinner on every route in made the list flash.
-            if (isLoading && tabs.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = CouiTheme.colorScheme.controlAccent)
+    
+     PullToRefreshBox(
+        isRefreshing = isLoading,
+        onRefresh = { viewModel.loadModules(refresh = true) },
+    ) {
+        CouiScaffold(
+            modifier = Modifier
+                .windowInsetsPadding(rememberCouiImeInsets())
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = {
+                Column {
+                    LargeTopAppBar(
+                        title = { BasicText(stringResource(R.string.nav_modules), style = LocalCouiTextStyle.current) },
+                        actions = {
+                            ModuleFilterButton(filter, viewModel::setFilter, sort, viewModel::setSort)
+                            ModuleToolbarButton(Icons.Rounded.SettingsBackupRestore, stringResource(R.string.modules_restore)) {
+                                restoreLauncher.launch(arrayOf("*/*"))
+                            }
+                            ModuleToolbarButton(Icons.Rounded.SaveAlt, stringResource(R.string.modules_backup)) {
+                                backupLauncher.launch("vector-modules.bak")
+                            }
+                        },
+                        windowInsets = moduleBarInsets,
+                        scrollBehavior = scrollBehavior,
+                    )
+                    CouiSearchField(query, viewModel::setQuery, stringResource(R.string.modules_search_hint))
                 }
-                return@Column
+            },
+            floatingActionButton = { SharedSnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter)) },
+        ) { innerPadding ->
+            val contentPadding = remember(scrollBehavior.state, innerPadding, density) {
+                scrollBehavior.state.contentPadding(innerPadding, density)
             }
+            Column(modifier = Modifier.padding(contentPadding).consumeWindowInsets(innerPadding).fillMaxSize()) {
+                if (selection.isNotEmpty()) {
+                    SelectionBar(
+                        count = selection.size,
+                        onClose = viewModel::clearSelection,
+                        onEnable = {
+                            viewModel.setSelectedEnabled(true) { outcome ->
+                                reportBatch(
+                                    batchResult(
+                                        R.plurals.modules_batch_enabled,
+                                        R.plurals.modules_batch_already_on,
+                                        R.plurals.modules_batch_all_already_on,
+                                        outcome,
+                                    )
+                                )
+                            }
+                        },
+                        onDisable = {
+                            viewModel.setSelectedEnabled(false) { outcome ->
+                                reportBatch(
+                                    batchResult(
+                                        R.plurals.modules_batch_disabled,
+                                        R.plurals.modules_batch_already_off,
+                                        R.plurals.modules_batch_all_already_off,
+                                        outcome,
+                                    )
+                                )
+                            }
+                        },
+                        onBackup = { selectionBackupLauncher.launch("vector-modules.bak") },
+                        onUninstall = { confirmUninstall = true },
+                    )
+                }
 
-            if (tabs.isEmpty()) {
-                // Pullable like the list is, because this is the state that most needs a retry:
-                // a scan the daemon could not answer says to pull, and there would otherwise be
-                // nothing here to pull. It costs the other two states nothing.
-                PullToRefreshBox(
-                    isRefreshing = isLoading,
-                    onRefresh = { viewModel.loadModules(refresh = true) },
-                ) {
+                // No blocking spinner: the pull-to-refresh indicator already reports the reload, and
+                // a full-screen spinner on every route in made the list flash.
+                if (isLoading && tabs.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = CouiTheme.colorScheme.controlAccent)
+                    }
+                    return@Column
+                }
+
+                if (tabs.isEmpty()) {
+                    // Pullable like the list is, because this is the state that most needs a retry:
+                    // a scan the daemon could not answer says to pull, and there would otherwise be
+                    // nothing here to pull. It costs the other two states nothing.
+
                     // In a lazy list holding one full-height item, not a plain Box: the pull is
                     // seen through nested scroll, and something that does not scroll dispatches
                     // nothing to see. Measured on the device -- over a Box the indicator never
@@ -346,7 +350,7 @@ fun ModulesScreen(
                             // as narrowing. Otherwise picking "Inactive" on a device where
                             // everything is on would say "you have no modules installed" over a
                             // list the filter had just hidden.
-                            EmptyState(
+                             EmptyState(
                                 daemonAvailable = daemonAvailable,
                                 scanFailed = scanFailed,
                                 filtered = query.isNotBlank() || filter != ModuleFilter.All,
@@ -354,63 +358,56 @@ fun ModulesScreen(
                             )
                         }
                     }
+                    return@Column
                 }
-                return@Column
-            }
 
-            if (tabs.size > 1) {
-                ModuleUserSegments(tabs, currentPage) { index ->
-                    scope.launch { pagerState.animateScrollToPage(index) }
-                }
-            }
-
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize(),
-                key = { tabs[it].user.id },
-                userScrollEnabled = tabs.size > 1,   // 单用户时禁用内层 pager 的手势拦截，让外层 tab pager 独占水平手势
-            ) { page ->
-              // Pull to re-read the installed packages and the daemon's enabled set. A module
-              // installed or removed outside the manager is the common case, and the broadcast
-              // that catches it does not fire for every route in.
-              PullToRefreshBox(
-                isRefreshing = isLoading,
-                // Past the shared cache, which only a package broadcast drops: a pull is the
-                // gesture for the change no broadcast brought.
-                onRefresh = { viewModel.loadModules(refresh = true) },
-              ) {
-                val modules = tabs[page].modules
-                LazyColumn(
-                    state = listStates[page],
-                    modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 20.dp + barHeight),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (modules.any { it.packageName in upgradable } || updateQueue.total > 0) item(key = "updates") {
-                        UpdateLine(
-                            // Counted against the modules on *this* page. A profile has its own
-                            // set of installed modules, and a count carried over from another one
-                            // offers updates for packages that are not there — the sheet would
-                            // then be empty, or worse, install into the wrong profile.
-                            updates = modules.count { it.packageName in upgradable },
-                            queue = updateQueue,
-                            onOpen = { showUpdates.value = true },
-                            onAcknowledge = viewModel::acknowledgeUpdates,
-                        )
+                if (tabs.size > 1) {
+                    ModuleUserSegments(tabs, currentPage) { index ->
+                        scope.launch { pagerState.animateScrollToPage(index) }
                     }
-                    if (modules.isEmpty()) {
-                        item(key = "empty") {
-                            EmptyState(daemonAvailable, scanFailed, query.isNotBlank() || filter != ModuleFilter.All,
-                                Modifier.fillParentMaxSize())
+                }
+
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    key = { tabs[it].user.id },
+                    userScrollEnabled = tabs.size > 1,   // 单用户时禁用内层 pager 的手势拦截，让外层 tab pager 独占水平手势
+                ) { page ->
+                  // Pull to re-read the installed packages and the daemon's enabled set. A module
+                  // installed or removed outside the manager is the common case, and the broadcast
+                  // that catches it does not fire for every route in.
+
+                    val modules = tabs[page].modules
+                    LazyColumn(
+                        state = listStates[page],
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 20.dp + barHeight),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (modules.any { it.packageName in upgradable } || updateQueue.total > 0) item(key = "updates") {
+                            UpdateLine(
+                                // Counted against the modules on *this* page. A profile has its own
+                                // set of installed modules, and a count carried over from another one
+                                // offers updates for packages that are not there — the sheet would
+                                // then be empty, or worse, install into the wrong profile.
+                                updates = modules.count { it.packageName in upgradable },
+                                queue = updateQueue,
+                                onOpen = { showUpdates.value = true },
+                                onAcknowledge = viewModel::acknowledgeUpdates,
+                            )
                         }
+                        if (modules.isEmpty()) {
+                            item(key = "empty") {
+                                EmptyState(daemonAvailable, scanFailed, query.isNotBlank() || filter != ModuleFilter.All,
+                                    Modifier.fillParentMaxSize())
+                            }
+                        }
+                        moduleRows(modules, facts, selection, upgradable, onModuleClick, onOpenStore, viewModel::toggleSelected, ::report)
                     }
-                    moduleRows(modules, facts, selection, upgradable, onModuleClick, onOpenStore, viewModel::toggleSelected, ::report)
                 }
-              }
             }
         }
     }
-
     val present = remember(tabs, currentPage) {
         tabs.getOrNull(currentPage)?.modules?.map { it.packageName }?.toSet().orEmpty()
     }
