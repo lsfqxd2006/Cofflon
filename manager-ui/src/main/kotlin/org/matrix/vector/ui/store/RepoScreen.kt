@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Tune
 import org.matrix.vector.ui.components.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -103,7 +104,11 @@ fun RepoScreen(
             Column {
                 LargeTopAppBar(
                     title = { BasicText(stringResource(R.string.nav_store), style = LocalCouiTextStyle.current) },
-                    actions = { actions?.invoke(this) },
+                    actions = {
+                        actions?.invoke(this)
+                        StoreSortMenu(viewModel, sort, priorities, installedTimes.isNotEmpty())
+                        StoreOptionsMenu(viewModel, channel, refreshing)
+                    },
                     windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                     scrollBehavior = scrollBehavior,
                 )
@@ -111,9 +116,7 @@ fun RepoScreen(
                     query = query,
                     onQueryChange = viewModel::setQuery,
                     placeholder = stringResource(R.string.store_search_hint),
-                ) {
-                    StoreSortMenu(viewModel, sort, priorities, channel, refreshing, installedTimes.isNotEmpty())
-                }
+                )
             }
         },
     ) { padding ->
@@ -170,8 +173,6 @@ private fun StoreSortMenu(
     viewModel: RepoViewModel,
     sort: StoreSort,
     priorities: List<StorePriority>,
-    channel: StoreChannel,
-    refreshing: Boolean,
     hasInstallTimes: Boolean,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -183,35 +184,80 @@ private fun StoreSortMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             offset = DpOffset(0.dp, 4.dp),
-            items = listOf(
-                CouiMenuItem<Any>(StorePriority.Updates, stringResource(R.string.store_updates_first),
-                    icon = Icons.Rounded.Check.takeIf { StorePriority.Updates in priorities },
-                    selected = StorePriority.Updates in priorities, iconTint = selectedIcon),
-            ) + StoreSort.entries.filter { it != StoreSort.RecentlyInstalled || hasInstallTimes }.map { option ->
-                CouiMenuItem<Any>(option, stringResource(when (option) {
-                    StoreSort.RecentlyUpdated -> R.string.store_sort_recent
-                    StoreSort.RecentlyInstalled -> R.string.store_sort_install_time
-                    StoreSort.Name -> R.string.store_sort_name
-                    StoreSort.MostStarred -> R.string.store_sort_stars
-                }), icon = Icons.Rounded.Check.takeIf { sort == option }, selected = sort == option,
-                    iconTint = selectedIcon, dividerBefore = option == StoreSort.RecentlyUpdated)
-            } + CouiMenuItem<Any>(
-                Unit, stringResource(R.string.store_options), dividerBefore = true,
-                children = listOf(
-                    CouiMenuItem(StorePriority.Installed, stringResource(R.string.store_installed_first),
-                        selected = StorePriority.Installed in priorities),
-                    CouiMenuItem(StoreChannel.Stable, stringResource(R.string.store_channel_stable),
-                        selected = channel == StoreChannel.Stable),
-                    CouiMenuItem(StoreChannel.Prerelease, stringResource(R.string.store_channel_prerelease),
-                        selected = channel == StoreChannel.Prerelease),
-                    CouiMenuItem(Unit, stringResource(R.string.store_refresh), enabled = !refreshing),
-                ),
-            ),
+            items = StorePriority.entries.map { priority ->
+                CouiMenuItem<Any>(
+                    priority,
+                    stringResource(when (priority) {
+                        StorePriority.Updates -> R.string.store_updates_first
+                        StorePriority.Installed -> R.string.store_installed_first
+                    }),
+                    icon = Icons.Rounded.Check.takeIf { priority in priorities },
+                    selected = priority in priorities,
+                    iconTint = selectedIcon,
+                )
+            } + StoreSort.entries
+                .filter { it != StoreSort.RecentlyInstalled || hasInstallTimes }
+                .map { option ->
+                    CouiMenuItem<Any>(
+                        option,
+                        stringResource(when (option) {
+                            StoreSort.RecentlyUpdated -> R.string.store_sort_recent
+                            StoreSort.RecentlyInstalled -> R.string.store_sort_install_time
+                            StoreSort.Name -> R.string.store_sort_name
+                            StoreSort.MostStarred -> R.string.store_sort_stars
+                        }),
+                        icon = Icons.Rounded.Check.takeIf { sort == option },
+                        selected = sort == option,
+                        iconTint = selectedIcon,
+                        dividerBefore = option == StoreSort.RecentlyUpdated,
+                    )
+                },
             onItemClick = {
                 expanded = false
                 when (val value = it.value) {
                     is StorePriority -> viewModel.togglePriority(value)
                     is StoreSort -> viewModel.setSort(value)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun StoreOptionsMenu(
+    viewModel: RepoViewModel,
+    channel: StoreChannel,
+    refreshing: Boolean,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val label = stringResource(R.string.store_options)
+    Box {
+        CouiIconAction(Icons.Rounded.Tune, label) { expanded = true }
+        Menu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            offset = DpOffset(0.dp, 4.dp),
+            items = listOf(
+                CouiMenuItem<Any>(
+                    StoreChannel.Stable,
+                    stringResource(R.string.store_channel_stable),
+                    selected = channel == StoreChannel.Stable,
+                ),
+                CouiMenuItem<Any>(
+                    StoreChannel.Prerelease,
+                    stringResource(R.string.store_channel_prerelease),
+                    selected = channel == StoreChannel.Prerelease,
+                ),
+                CouiMenuItem<Any>(
+                    Unit,
+                    stringResource(R.string.store_refresh),
+                    enabled = !refreshing,
+                    dividerBefore = true,
+                ),
+            ),
+            onItemClick = {
+                expanded = false
+                when (val value = it.value) {
                     is StoreChannel -> viewModel.setChannel(value)
                     Unit -> viewModel.refresh()
                 }
