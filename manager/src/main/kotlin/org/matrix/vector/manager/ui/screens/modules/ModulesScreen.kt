@@ -260,7 +260,9 @@ fun ModulesScreen(
     val density = LocalDensity.current
     val barHeight = LocalPanelNavigationHeight.current
     CouiScaffold(
-        modifier = Modifier.windowInsetsPadding(rememberCouiImeInsets()),
+        modifier = Modifier
+            .windowInsetsPadding(rememberCouiImeInsets())
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             Column {
                 LargeTopAppBar(
@@ -382,7 +384,7 @@ fun ModulesScreen(
                 val modules = tabs[page].modules
                 LazyColumn(
                     state = listStates[page],
-                    modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 20.dp + barHeight),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
