@@ -105,14 +105,28 @@ internal fun StoreIconButton(
     tint: Color = CouiTheme.colorScheme.onSurface,
     enabled: Boolean = true,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier.size(CouiPageDefaults.rowMinHeight).clip(CouiCapsuleShape)
-            .couiButtonFeedback(CouiTheme.isDark, interaction, enabled = enabled)
-            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        val color = if (enabled) tint else CouiPageDefaults.themeColors().disabled
-        Image(icon, label, Modifier.size(CouiPageDefaults.iconSize), colorFilter = ColorFilter.tint(color))
+    if (Build.VERSION.SDK_INT >= 34) {
+        TopAppBarButton(onClick = onClick, enabled = enabled) {
+            Image(
+                icon,
+                label,
+                Modifier.size(CouiPageDefaults.iconSize),
+                colorFilter = ColorFilter.tint(tint),
+            )
+        }
+    } else {
+        val interaction = remember { MutableInteractionSource() }
+        val colors = CouiPageDefaults.themeColors()
+        Box(
+            Modifier.size(CouiPageDefaults.rowMinHeight)
+                .clip(CouiCapsuleShape)
+                .background(colors.card, CouiCapsuleShape)
+                .couiButtonFeedback(CouiTheme.isDark, interaction, enabled = enabled)
+                .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            val color = if (enabled) tint else colors.disabled
+            Image(icon, label, Modifier.size(CouiPageDefaults.iconSize), colorFilter = ColorFilter.tint(color))
+        }
     }
 }

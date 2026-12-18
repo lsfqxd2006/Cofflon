@@ -182,7 +182,7 @@ private fun StoreSortMenu(
             Icons.AutoMirrored.Rounded.Sort,
             label,
             onClick = { expanded = true },
-            )
+        )
         Menu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
@@ -239,7 +239,7 @@ private fun StoreOptionsMenu(
             Icons.Rounded.Tune,
             label,
             onClick = { expanded = true },
-            )
+        )
         Menu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
