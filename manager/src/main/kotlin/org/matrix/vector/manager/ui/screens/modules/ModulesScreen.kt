@@ -260,9 +260,7 @@ fun ModulesScreen(
     val density = LocalDensity.current
     val barHeight = LocalPanelNavigationHeight.current
     CouiScaffold(
-        modifier = Modifier
-            .windowInsetsPadding(rememberCouiImeInsets())
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.windowInsetsPadding(rememberCouiImeInsets()),
         topBar = {
             Column {
                 LargeTopAppBar(
