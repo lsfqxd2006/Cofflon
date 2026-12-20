@@ -51,4 +51,14 @@ interface StoreSettings {
 
     /** Mute or un-mute the available update for [packageName] (the Details screen's options sheet). */
     fun setUpdatesMuted(packageName: String, muted: Boolean)
+    
+    /** 顶部排序菜单：互斥的排序方式。 */
+    val storeSort: StateFlow<StoreSort>
+
+    /** 顶部排序菜单：可多选、可排序、可清空的「置顶分组」。空列表是合法状态。 */
+    val storePriorities: StateFlow<List<StorePriority>>
+
+    fun setStoreSort(value: StoreSort)
+    
+    fun setStorePriorities(value: List<StorePriority>)
 }

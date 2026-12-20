@@ -100,6 +100,7 @@ class ModulesViewModel(
     private val daemonClient: DaemonClient,
     private val moduleRepository: ModuleRepository,
     private val packageManager: PackageManager,
+    private val settings: SettingsRepository = ServiceLocator.settings,
 ) : ViewModel() {
 
     private val _discovered = MutableStateFlow<List<UserModulesState>>(emptyList())
@@ -130,11 +131,8 @@ class ModulesViewModel(
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
-    private val _filter = MutableStateFlow(ModuleFilter.All)
-    val filter: StateFlow<ModuleFilter> = _filter.asStateFlow()
-
-    private val _sort = MutableStateFlow(ModuleSort.EnabledFirst)
-    val sort: StateFlow<ModuleSort> = _sort.asStateFlow()
+    val filter: StateFlow<ModuleFilter> = settings.modulesFilter
+    val sort: StateFlow<ModuleSort> = settings.modulesSort
 
     /**
      * Per module *per user*, not per package. Filled in after the list appears, so it never delays
@@ -183,7 +181,7 @@ class ModulesViewModel(
      * discovered list, so enabling a module updates one flow and every screen showing it agrees.
      */
     val userModulesTabs: StateFlow<List<UserModulesState>> =
-        combine(_discovered, moduleRepository.enabledModulesState, _query, _filter, _sort.combine(_facts, ::comparatorFor)) {
+        combine(_discovered, moduleRepository.enabledModulesState, _query, filter, sort.combine(_facts, ::comparatorFor)) {
                 tabs,
                 enabled,
                 query,
@@ -254,11 +252,11 @@ class ModulesViewModel(
     }
 
     fun setFilter(value: ModuleFilter) {
-        _filter.value = value
+        settings.setModulesFilter(value)
     }
 
     fun setSort(value: ModuleSort) {
-        _sort.value = value
+        settings.setModulesSort(value)
     }
 
     fun backupTo(uri: android.net.Uri, onResult: (Int?) -> Unit) {

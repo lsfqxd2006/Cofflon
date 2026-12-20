@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
@@ -109,20 +108,8 @@ class RepoViewModel(
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
-    private val _sort = MutableStateFlow(StoreSort.RecentlyUpdated)
-    val sort: StateFlow<StoreSort> = _sort.asStateFlow()
-
-    /**
-     * Which groups are pulled to the front, most recently chosen first.
-     *
-     * A list rather than a set of switches because these compose: turning on both "updates first"
-     * and "installed first" is a coherent request, and the only thing left to decide is which of
-     * them wins for a module that is both. Recency answers that — the group you just asked for is
-     * the one you are looking at — so the list is ordered by when each was switched on, and it
-     * extends to a third rule without changing anything here.
-     */
-    private val _priorities = MutableStateFlow(listOf(StorePriority.Updates))
-    val priorities: StateFlow<List<StorePriority>> = _priorities.asStateFlow()
+    val sort: StateFlow<StoreSort> = settings.storeSort
+    val priorities: StateFlow<List<StorePriority>> = settings.storePriorities
 
     val catalog: StateFlow<StoreCatalog> = dataSource.catalog
     val isRefreshing: StateFlow<Boolean> = dataSource.isRefreshing
@@ -185,13 +172,14 @@ class RepoViewModel(
     }
 
     fun togglePriority(priority: StorePriority) {
-        _priorities.update { current ->
+        val current = settings.storePriorities.value
+        settings.setStorePriorities(
             if (priority in current) current - priority else listOf(priority) + current
-        }
+        )
     }
 
     fun setSort(value: StoreSort) {
-        _sort.value = value
+        settings.setStoreSort(value)
     }
 
     /** Persisted: the channel decides what counts as an update everywhere, not just in this list. */
@@ -210,7 +198,7 @@ class RepoViewModel(
     )
 
     private fun view(): Flow<View> =
-        combine(_sort, _priorities, dataSource.installedTimes) { sort, priorities, installedTimes ->
+        combine(sort, priorities, dataSource.installedTimes) { sort, priorities, installedTimes ->
             View(sort, priorities, installedTimes)
         }
 

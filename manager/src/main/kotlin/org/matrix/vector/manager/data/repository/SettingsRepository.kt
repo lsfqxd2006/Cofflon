@@ -10,6 +10,10 @@ import org.matrix.vector.ui.net.NetworkSettings
 import org.matrix.vector.ui.store.RepoVersion
 import org.matrix.vector.ui.store.StoreInstall
 import org.matrix.vector.ui.store.StoreSettings
+import org.matrix.vector.ui.store.StorePriority
+import org.matrix.vector.ui.store.StoreSort
+import org.matrix.vector.manager.ui.screens.modules.ModuleFilter
+import org.matrix.vector.manager.ui.screens.modules.ModuleSort
 
 /**
  * The manager's own preferences: how it looks, what it shows, and what it has been told to stop
@@ -145,6 +149,30 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
         _scopeSortReversed.value = reversed
     }
 
+    // --- Modules 顶部筛选 / 排序菜单 ---
+
+    private val _modulesFilter = MutableStateFlow(
+        ModuleFilter.entries.firstOrNull { it.name.equals(prefs.getString("modules_filter", null), true) }
+            ?: ModuleFilter.All
+    )
+    val modulesFilter: StateFlow<ModuleFilter> = _modulesFilter.asStateFlow()
+
+    fun setModulesFilter(value: ModuleFilter) {
+        prefs.edit().putString("modules_filter", value.name.lowercase()).apply()
+        _modulesFilter.value = value
+    }
+
+    private val _modulesSort = MutableStateFlow(
+        ModuleSort.entries.firstOrNull { it.name.equals(prefs.getString("modules_sort", null), true) }
+            ?: ModuleSort.EnabledFirst
+    )
+    val modulesSort: StateFlow<ModuleSort> = _modulesSort.asStateFlow()
+
+    fun setModulesSort(value: ModuleSort) {
+        prefs.edit().putString("modules_sort", value.name.lowercase()).apply()
+        _modulesSort.value = value
+    }
+    
     /**
      * How the contributor row is ordered: by how much someone has done, or by how recently.
      *
@@ -242,6 +270,44 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
                 parts[0] to StoreInstall(release, installed)
             }
             .toMap()
+
+    // --- Store 顶部排序菜单 ---
+
+    private val _storeSort = MutableStateFlow(
+        StoreSort.entries.firstOrNull { it.name.equals(prefs.getString("store_sort", null), true) }
+            ?: StoreSort.RecentlyUpdated
+    )
+    override val storeSort: StateFlow<StoreSort> = _storeSort.asStateFlow()
+
+    override fun setStoreSort(value: StoreSort) {
+        prefs.edit().putString("store_sort", value.name.lowercase()).apply()
+        _storeSort.value = value
+    }
+
+    /**
+     * 优先级是有序多选，且**空列表是合法用户状态**（两个都取消）。
+     * 用 null / "" 区分「从未写过」与「用户主动清空」：
+     *   key 不存在     → 首次，默认 [Updates]
+     *   key 存在但为空 → 用户清空，emptyList()，**不能弹回默认**
+     *   非空           → 按 name 反序列化，未知项静默丢弃
+     */
+    private fun readStorePriorities(): List<StorePriority> {
+        val raw = prefs.getString("store_priorities", null) ?: return listOf(StorePriority.Updates)
+        if (raw.isEmpty()) return emptyList()
+        return raw.split(',').mapNotNull { t ->
+            StorePriority.entries.firstOrNull { it.name.equals(t, true) }
+        }
+    }
+
+    private val _storePriorities = MutableStateFlow(readStorePriorities())
+    override val storePriorities: StateFlow<List<StorePriority>> = _storePriorities.asStateFlow()
+
+    override fun setStorePriorities(value: List<StorePriority>) {
+        prefs.edit()
+            .putString("store_priorities", value.joinToString(",") { it.name.lowercase() })
+            .apply()
+        _storePriorities.value = value
+    }
 
     /** Which living surface the status header draws. See AmbienceKind. */
     private val _headerAmbience =
