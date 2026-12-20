@@ -23,6 +23,7 @@ import org.matrix.vector.ui.module.PER_USER_RANGE
 import org.matrix.vector.manager.data.repository.ModuleRepository
 import org.matrix.vector.ui.store.StoreEntry
 import org.matrix.vector.manager.data.repository.ModuleUpdateQueue
+import org.matrix.vector.manager.data.repository.SettingsRepository
 import org.matrix.vector.manager.data.model.XposedApi
 import org.matrix.vector.manager.data.model.versionCodeCompat
 import org.matrix.vector.manager.di.ServiceLocator
