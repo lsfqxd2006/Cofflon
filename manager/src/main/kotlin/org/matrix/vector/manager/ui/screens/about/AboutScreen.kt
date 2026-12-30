@@ -3,7 +3,9 @@ package org.matrix.vector.manager.ui.screens.about
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -34,6 +37,7 @@ import org.matrix.vector.manager.R
 import org.matrix.vector.manager.data.github.GitHubRepository
 import org.matrix.vector.manager.ui.screens.home.DiagnosticPage
 import org.matrix.vector.ui.store.TonalCard
+
 
 private const val LICENSE_URL = "https://www.gnu.org/copyleft/gpl.html"
 private const val RELEASE_CHANNEL_URL = "https://t.me/Cofflon"
@@ -79,12 +83,21 @@ private fun AboutHeader() {
         modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(
-            painter = painterResource(R.drawable.ic_launcher_monochrome),
-            contentDescription = null,
-            modifier = Modifier.size(80.dp).clip(CouiShape(20.dp))
+        Box(
+            modifier = Modifier
+                .size(80.dp)
+                .clip(CouiShape(20.dp))
                 .background(colorResource(R.color.ic_launcher_bg)),
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_launcher_monochrome),
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scale(1.6f), // 放大前景标志；可调 1.5f ~ 1.8f
+            )
+        }
         BasicText(
             text = stringResource(R.string.app_name),
             modifier = Modifier.padding(top = 12.dp),
